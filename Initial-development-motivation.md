@@ -2,11 +2,11 @@ To explain the initial choices that went into the goals and roadmap for Norgberg
 
 The baseline proposal for Neorg was an SQLite database. SQLite is lightweight and very common as an embedded relational database, which makes it a straightforward technology candidate.
 
-The goals intended to be reached with the database module are somewhat distributed, but we can find goals in the [[general Roadmap of Neorg](https://github.com/nvim-neorg/neorg/blob/main/ROADMAP.md)](https://github.com/nvim-neorg/neorg/blob/main/ROADMAP.md), the big [[Zettelkasten Neorg tracking issue](https://github.com/nvim-neorg/neorg/issues/745)](https://github.com/nvim-neorg/neorg/issues/745) as well as the [[Groen Roadmap](https://github.com/nacro90/groen/blob/main/ROADMAP.md)](https://github.com/nacro90/groen/blob/main/ROADMAP.md). We see common themes of note data caching in a way that allows for fast, efficient querying, as well as resolving links and backlinks for files, plus synchronisation services between devices. The goal is to replace constant whole-workspace parses with faster, efficient database accesses.
+The goals intended to be reached with the database module are somewhat distributed, but we can find goals in the [general Roadmap of Neorg](https://github.com/nvim-neorg/neorg/blob/main/ROADMAP.md), the big [Zettelkasten Neorg tracking issue](https://github.com/nvim-neorg/neorg/issues/745) as well as the [Groen Roadmap](https://github.com/nacro90/groen/blob/main/ROADMAP.md). We see common themes of note data caching in a way that allows for fast, efficient querying, as well as resolving links and backlinks for files, plus synchronisation services between devices. The goal is to replace constant whole-workspace parses with faster, efficient database accesses.
 
 Not all of the big solutions currently in widespread use have open-source codebases, so getting to the underlying way they have chosen to solve the caching issue and make querying efficent and fast are not all accessible for assessment.
 
-But even so, the open-source community provides plenty of older examples. The tool [[GitHub - sirupsen/zk: Zettelkasten on the command-line 📚 🔍](https://github.com/sirupsen/zk)](https://github.com/sirupsen/zk) is a classical CLI example that also caches information in SQLite. [[Org-roam](https://www.orgroam.com/)](https://www.orgroam.com/) is another using SQLite to cache information related to note connections and metadata.
+But even so, the open-source community provides plenty of older examples. The tool [GitHub - sirupsen/zk: Zettelkasten on the command-line 📚 🔍](https://github.com/sirupsen/zk) is a classical CLI example that also caches information in SQLite. [Org-roam](https://www.orgroam.com/) is another using SQLite to cache information related to note connections and metadata.
 
 Logseq is one of the larger open-source linked notes applications that comes as a whole stack: they are noticable for their use of the Datalog graph query language, implemented on the DataScipt database engine.
 
@@ -22,7 +22,7 @@ There are many ways so realize graph representations.
 
 Graph modelling can be done in SQL itself with various schemas:
 
-- [https://github.com/dpapathanasiou/simple-graph](https://github.com/dpapathanasiou/simple-graph "https://github.com/dpapathanasiou/simple-graph")
+- [https://github.com/dpapathanasiou/simple-graph](https://github.com/dpapathanasiou/simple-graph)
 - https://www.slideshare.net/billkarwin/models-for-hierarchical-data
 
 However, such modelling comes with caveats for advanced operations like graph traversals, where SQL queries become inefficent. The use of indices to speed up the search can also mean that graph edge updates trigger large index recomputations, slowing down edge inserts and updates.
@@ -39,7 +39,7 @@ IndraDB is a pure graph database that uses either PostgressQl or sled as the sto
 
 Oxigraph is a SPARQL-standard graph database working with RDF tribles. That means some enhanced portability because we have a standardized serialization format and query language. However query optimization is presently not availiable. Storage engine is RocksDB.
 
-RocksDB has been noted to have some issues with leaving around log files and being a pretty large install, comparatively - 2.5 MB versus 500 kB for sled. [https://github.com/surrealdb/surrealdb/issues/1445?cmdid=MI3DW0N55YOLWZ](https://github.com/surrealdb/surrealdb/issues/1445?cmdid=MI3DW0N55YOLWZ "https://github.com/surrealdb/surrealdb/issues/1445?cmdid=MI3DW0N55YOLWZ")
+RocksDB has been noted to have some issues with leaving around log files and being a pretty large install, comparatively - 2.5 MB versus 500 kB for sled. [https://github.com/surrealdb/surrealdb/issues/1445?cmdid=MI3DW0N55YOLWZ](https://github.com/surrealdb/surrealdb/issues/1445?cmdid=MI3DW0N55YOLWZ)
 
 CozoDB has rust bindings, implements relational-graph-vector combined schemas, and uses Datalog as its query language. The storage engine selection is large, including using RocksDB *and* SQLite as options.
 
