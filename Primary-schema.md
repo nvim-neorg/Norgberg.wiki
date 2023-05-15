@@ -1,11 +1,22 @@
 ## Primary table
-The core table of Norgberg stores all the files in all the workspaces as relative file path primary keys. File paths are stored relative to the workspace folder name, in the form `workspace/path/to/file.norg`. There must be collision-free. A further column stores just the file name `file.norg`. This may not be collision-free, in which case you have do defer to resolving using the file path. The basic table also stores timestamps about the time when the file was first ingested and when it was last ingested. This is information used to help run the updating logic. 
+The core table of Norgberg stores all the files in all the workspaces as relative file path primary keys. File paths are stored relative to the workspace folder name, in the form `workspace/path/to/file.norg`. There must be collision-free. A further column stores just the file name `file.norg`. This may not be collision-free, in which case you have do defer to resolving using the file path. The basic table also stores timestamps about the time when the file was first ingested and when it was last ingested.
 
-Any further information is stored in other tables that reference the primary key of the table. 
+Full schema: 
+- "filePath" - the workspace-root relative file path to the file, primary key 
+- "fileName" - the pure name of the file. Full-text indexed.
+- "fileFistSeen" - timestamp of when the file was first seen as is 
+- "fileLastSeen" - last time the file state was updated by the system
+- "fileHash" - either an MD5 or AES256 hashing for the file sync system
+- "fileTextBody" - full-text-indexed note content, without leading metadata block
+- "fileMetaBody" - full-text-intexed metadata header of the file. 
+- "fileMetaTitle" - the internal metadata title property, if it exists. Full-text indexed.  
+- "fileMetaDescription" - the internal metadata description, if it exists. 
+- "fileWordLenght" - the amount of words in the file. 
+- "fileMetaID" - UUID type 1 key which can be used to link other files without need to propagate the primary key. Note that this UUID will not be all-time unique. Whenever a note is newly created, and be that because the note had to be dropped and re-cached due to being moved and edited, a new UUID will be assigned. 
+
+Any further information is stored in other tables that reference either the primary key of the table, or the metaID.  
 
 The primary table is not generally accessible for insert or update queries to protect the core integrity of the database. Updates to the table are rendered through the population system, which receives updates about the creation, movement, and deletion of files. You can implement your own population methods, in which case you can call these methods too. 
-
-Note that Norgberg _will_ cascade primary keys on updates and deletes. Moving or re-naming files should thus be done only if it has actually occured on the file system. 
 
 ## Virtual File table
 The virtual file table is a table that stores the primary keys of files whose existence is implied by the existence of file links without a valid file link resolution. 
@@ -17,8 +28,56 @@ The cookie system maintains its own tables. Modules have their name as their pri
 Table names for modules follow the convention of `moduleName_tablename` to insure identification. 
 
 # Cached information
-A selection of core tables are maintained automatically, caching information about  
+A selection of core tables are maintained automatically, caching information. 
 
-
-- more drafting to come - 
+## Link resolution
+Link resolutions are cached separately and stored here. Link resolutions are modelled as property graph edges in a table.
+The schema is: 
+- "id" - UUID Type 1 (random plus timestamp) primary key. 
+- "from" - foreign key file path of the file which includes the link specification
+- "to" - foreign key file path to which the file points 
+- "type" - a string which stores the type of resolved link
+- "from-line", "from-line-start", "from-line-end" - three integers that store where the link is located in the originator file 
+- "to-spec" - a string encoding information about where exactly in the file the link points (i.e. a heading or other property)
  
+### Virtual links 
+These are links for which no actual destination file exists in the workspace. They are targeted against so-called "virtual files". Note that virtual files have no path spec and as such, are all assumed to resolve against the same one file. 
+- "id" - UUID Type 1 (random plus timestamp) primary key. 
+- "from" - foreign key file path of the file which includes the link specification 
+- "to" - foreign key virtual file name 
+- "type" - a string which stores the type of resolved link
+- "from-line", "from-line-start", "from-line-end" - three integers that store where the link is located in the originator file 
+
+unclear if this needs a to-spec. Since the file links are vitual, there is no need to cache any resolution information for faster information retrieval. 
+
+#### File system links 
+File system links are stored here for quick access. 
+
+### Indexing 
+Both the "from" and "to" colums are indexed to aid in both link look-up and empower backlink retrieval. 
+
+### Metadata
+There likely will be sets of metadata such as when the link was resolved last. 
+
+### Regarding internal links 
+It may be worthwile storing file-internal links. If so, these are modelled as part of the general table, going from the same note to the same note and having internal type resolution. 
+
+## Task table 
+The task table stores all the tasks found in the workspace for quick access. This table follows relatively strict rules. 
+
+Schema: 
+- "file" - fereign key on the primary file path
+- "ID" - UUID Type 1 assigned internally, not persistent 
+- "file-line", "indent-level" - two integers storing the task position, allowing for reconstruction of where the task is at 
+- "status" - integer encoding the status of the task 
+- "task-text" - the text paragraph of the task
+- "due-date" - due-date, if it exists 
+- "priority" - integer priority state 
+- more entries to come 
+
+## Metadata tables
+These tables store a set of metadata for fast querying 
+
+### Categories table 
+Stores for each note, what categories it is assigned to (if any). Since one note may belong to n categories, appropiate relationships apply. 
+
