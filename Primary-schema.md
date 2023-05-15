@@ -8,7 +8,7 @@ Full schema:
 - "fileLastSeen" - last time the file state was updated by the system
 - "fileHash" - either an MD5 or AES256 hashing for the file sync system
 - "fileTextBody" - full-text-indexed note content, without leading metadata block
-- "fileMetaBody" - full-text-intexed metadata header of the file. 
+- "fileMetaBody" - metadata header of the file. (full-text indexed?)
 - "fileWordLenght" - the amount of words in the file. 
 - "fileMetaID" - UUID type 1 key which can be used to link other files without need to propagate the primary key. Note that this UUID will not be all-time unique. Whenever a note is newly created, and be that because the note had to be dropped and re-cached due to being moved and edited, a new UUID will be assigned. 
 
