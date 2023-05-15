@@ -9,8 +9,6 @@ Full schema:
 - "fileHash" - either an MD5 or AES256 hashing for the file sync system
 - "fileTextBody" - full-text-indexed note content, without leading metadata block
 - "fileMetaBody" - full-text-intexed metadata header of the file. 
-- "fileMetaTitle" - the internal metadata title property, if it exists. Full-text indexed.  
-- "fileMetaDescription" - the internal metadata description, if it exists. 
 - "fileWordLenght" - the amount of words in the file. 
 - "fileMetaID" - UUID type 1 key which can be used to link other files without need to propagate the primary key. Note that this UUID will not be all-time unique. Whenever a note is newly created, and be that because the note had to be dropped and re-cached due to being moved and edited, a new UUID will be assigned. 
 
@@ -76,8 +74,11 @@ Schema:
 - more entries to come 
 
 ## Metadata tables
-These tables store a set of metadata for fast querying 
+These tables store a set of metadata for fast querying. These are kept modular separate from the primary table to allow easier schema modifications or extensions if need be. 
+
+### Title and description table 
+- "fileMetaTitle" - the internal metadata title property, if it exists.
+- "fileMetaDescription" - the internal metadata description, if it exists. Full-text indexed. 
 
 ### Categories table 
 Stores for each note, what categories it is assigned to (if any). Since one note may belong to n categories, appropiate relationships apply. 
-
