@@ -3,12 +3,12 @@ The core table of Norgberg stores all the files in all the workspaces as relativ
 
 Full schema: 
 - "filePath" - the workspace-root relative file path to the file, primary key 
-- "fileName" - the pure name of the file. Full-text indexed.
+- "fileName" - the pure name of the file.
 - "fileFistSeen" - timestamp of when the file was first seen as is 
 - "fileLastSeen" - last time the file state was updated by the system
 - "fileHash" - either an MD5 or AES256 hashing for the file sync system
-- "fileTextBody" - full-text-indexed note content, without leading metadata block
-- "fileMetaBody" - metadata header of the file. (full-text indexed?)
+- "fileTextBody" - note content, without leading metadata block
+- "fileMetaBody" - metadata header of the file.
 - "fileWordLenght" - the amount of words in the file. 
 - "fileMetaID" - UUID type 1 key which can be used to link other files without need to propagate the primary key. Note that this UUID will not be all-time unique. Whenever a note is newly created, and be that because the note had to be dropped and re-cached due to being moved and edited, a new UUID will be assigned. 
 
@@ -78,7 +78,23 @@ These tables store a set of metadata for fast querying. These are kept modular s
 
 ### Title and description table 
 - "fileMetaTitle" - the internal metadata title property, if it exists.
-- "fileMetaDescription" - the internal metadata description, if it exists. Full-text indexed. 
+- "fileMetaDescription" - the internal metadata description, if it exists. 
 
 ### Categories table 
 Stores for each note, what categories it is assigned to (if any). Since one note may belong to n categories, appropiate relationships apply. 
+
+## Full-text indexing tables 
+[SQLite FTS5](https://www.sqlite.org/fts5.html) is being used to provide full-text search capabilities on the tables. Since this uses virtual tables, they are populated separately. 
+
+The file text follows the previously established schema: 
+- "filePath" - the workspace-root relative file path to the file, primary key 
+- "fileName" - the pure name of the file.
+- "fileTextBody" - note content, without leading metadata block
+- "fileMetaBody" - metadata header of the file.
+possibly (these may be unnessecary versus just querying the metaBody content with appropiate structure spec in query) 
+- "fileMetaTitle" - the internal metadata title property, if it exists.
+- "fileMetaDescription" - the internal metadata description, if it exists. 
+
+These are all FTS5-indexed and can thus be searched as full-text by specifying the appropriate columns on queries. 
+
+Tokenizer choice: to be determined. Trigram tokenizers may be worth considering, depending on. 
