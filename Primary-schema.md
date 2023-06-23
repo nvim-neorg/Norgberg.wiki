@@ -2,10 +2,27 @@
 The core table of Norgberg stores all the files in all the workspaces as relative file path primary keys. File paths are stored relative to the workspace folder name, in the form `workspace/path/to/file.norg`. There must be collision-free. A further column stores just the file name `file.norg`. This may not be collision-free, in which case you have do defer to resolving using the file path. The basic table also stores timestamps about the time when the file was first ingested and when it was last ingested.
 
 Full schema: 
+```SQL
+CREATE TABLE notesPrimary (
+    filePath       TEXT    PRIMARY KEY ON CONFLICT ABORT
+                           NOT NULL,
+    fileName       TEXT    NOT NULL,
+    firstSeen      INTEGER NOT NULL,
+    lastUpdated    INTEGER NOT NULL,
+    fileHash       TEXT    NOT NULL,
+    fileMetaBody   TEXT,
+    fileTextBody   TEXT,
+    fileWordLength INTEGER,
+    fileMetaID     TEXT    UNIQUE
+                           NOT NULL
+)
+WITHOUT ROWID;
+```
+
 - "filePath" - the workspace-root relative file path to the file, primary key 
 - "fileName" - the pure name of the file.
-- "fileFistSeen" - timestamp of when the file was first seen as is 
-- "fileLastSeen" - last time the file state was updated by the system
+- "fistSeen" - timestamp of when the file was first seen for the current entry, in UNIX seconds
+- "fileUpdated" - last time the file state was updated by the system, in UNIX seconds
 - "fileHash" - either an MD5 or AES256 hashing for the file sync system
 - "fileTextBody" - note content, without leading metadata block
 - "fileMetaBody" - metadata header of the file.
@@ -19,11 +36,45 @@ The primary table is not generally accessible for insert or update queries to pr
 ## Virtual File table
 The virtual file table is a table that stores the primary keys of files whose existence is implied by the existence of file links without a valid file link resolution. 
 
+```
+CREATE TABLE virtualFiles (
+    fileName       TEXT    PRIMARY KEY ON CONFLICT ABORT
+                           NOT NULL,
+    fileFirstSeen  INTEGER NOT NULL,
+    fileLastUpdate INTEGER NOT NULL,
+    fileMetaID     TEXT    NOT NULL
+)
+WITHOUT ROWID;
+```
+
 ## URI table
 The URI table stores any URL link targets in the document. 
 
+```
+CREATE TABLE uriTargets (
+    uriTarget TEXT    PRIMARY KEY ON CONFLICT ABORT
+                      NOT NULL,
+    firstSeen INTEGER NOT NULL,
+    lastSeen  INTEGER NOT NULL,
+    metaID    TEXT    NOT NULL
+)
+WITHOUT ROWID;
+```
+
 ## Files table
 The Files table stores links to any non-norg file targets, using their file path specification. 
+
+```
+CREATE TABLE textFiles (
+    pathToFile  TEXT    PRIMARY KEY ON CONFLICT ABORT
+                        NOT NULL,
+    fileName    TEXT    NOT NULL,
+    firstSeen   INTEGER NOT NULL,
+    lastUpdated INTEGER NOT NULL,
+    metaID      TEXT    NOT NULL
+)
+WITHOUT ROWID;
+```
 
 ## Cookie tables
 The cookie system maintains its own tables. Modules have their name as their primary key - to help in collision avoidance, this can be the repository name in front of the module name as well, i.e `SevorisDoe-Norgberg`. The other information stored is the semantic version number. A second table stores for each plugin's primary key the names of the tables the plugin has created in a 1-to-n relationship. 
@@ -37,15 +88,54 @@ A selection of core tables are maintained automatically, caching information.
 ## Link resolution
 Link resolutions are cached separately and stored here. Link resolutions are modelled as property graph edges in a table.
 The schema is: 
+```
+CREATE TABLE concreteFileLinks (
+    uuid            TEXT    PRIMARY KEY
+                            NOT NULL,
+    [from]          TEXT    REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
+                                                                 ON UPDATE CASCADE
+                            NOT NULL,
+    [to]            TEXT    REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
+                                                                 ON UPDATE CASCADE
+                            NOT NULL,
+    originLine      INTEGER NOT NULL,
+    originCharStart INTEGER NOT NULL,
+    originCharEnd   INTEGER NOT NULL,
+    linkType        TEXT    NOT NULL,
+    linkSpec        TEXT
+)
+WITHOUT ROWID;
+```
+
 - "id" - UUID Type 1 (random plus timestamp) primary key. 
 - "from" - foreign key file path of the file which includes the link specification
 - "to" - foreign key file path to which the file points 
 - "type" - a string which stores the type of resolved link
 - "from-line", "from-line-start", "from-line-end" - three integers that store where the link is located in the originator file 
 - "to-spec" - a string encoding information about where exactly in the file the link points (i.e. a heading or other property)
+
  
 ### Virtual links 
 These are links for which no actual destination file exists in the workspace. They are targeted against so-called "virtual files". Note that virtual files have no path spec and as such, are all assumed to resolve against the same one file. 
+```
+CREATE TABLE virtualFileLinks (
+    uuid            TEXT    PRIMARY KEY
+                            NOT NULL,
+    [from]          TEXT    REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
+                                                                 ON UPDATE CASCADE
+                            NOT NULL,
+    [to]            TEXT    REFERENCES virtualFiles (fileMetaID) ON DELETE CASCADE
+                                                                 ON UPDATE CASCADE
+                            NOT NULL,
+    originLine      INTEGER NOT NULL,
+    originCharStart INTEGER NOT NULL,
+    originCharEnd   INTEGER NOT NULL,
+    linkType        TEXT    NOT NULL,
+    linkSpec        TEXT
+)
+WITHOUT ROWID;
+```
+
 - "id" - UUID Type 1 (random plus timestamp) primary key. 
 - "from" - foreign key file path of the file which includes the link specification 
 - "to" - foreign key virtual file name 
@@ -57,6 +147,45 @@ unclear if this needs a to-spec. Since the file links are vitual, there is no ne
 #### File system links 
 File system links are stored here for quick access. 
 
+```
+CREATE TABLE textFilesLink (
+    uuid            TEXT    PRIMARY KEY
+                            NOT NULL,
+    [from]                  REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
+                                                                 ON UPDATE CASCADE
+                            NOT NULL,
+    [to]                    REFERENCES textFiles (metaID) ON DELETE CASCADE
+                                                          ON UPDATE CASCADE
+                            NOT NULL,
+    originLine      INTEGER NOT NULL,
+    originCharStart INTEGER NOT NULL,
+    originCharEnd   INTEGER NOT NULL,
+    linkSpec        TEXT
+)
+WITHOUT ROWID;
+```
+
+#### URI Links
+Resolves links to URI targets
+
+```
+CREATE TABLE uriTargetLinks (
+    uuid            TEXT    PRIMARY KEY
+                            NOT NULL,
+    [from]                  REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
+                                                                 ON UPDATE CASCADE
+                            NOT NULL,
+    [to]                    REFERENCES uriTargets (metaID) ON DELETE CASCADE
+                                                           ON UPDATE CASCADE
+                            NOT NULL,
+    originLine      INTEGER NOT NULL,
+    originCharStart INTEGER NOT NULL,
+    originCharEnd   INTEGER NOT NULL,
+    linkSpec        TEXT
+)
+WITHOUT ROWID;
+```
+
 ### Indexing 
 Both the "from" and "to" colums are indexed to aid in both link look-up and empower backlink retrieval. 
 
@@ -67,27 +196,60 @@ There likely will be sets of metadata such as when the link was resolved last.
 It may be worthwile storing file-internal links. If so, these are modelled as part of the general table, going from the same note to the same note and having internal type resolution. 
 
 ## Task table 
-The task table stores all the tasks found in the workspace for quick access. This table follows relatively strict rules. 
+The task table stores all the tasks found in the workspace for quick access. 
+
+Tasks are stored in at least two tables. One table stores the tasks and assigns them a parsing-stable UUID - other tables store the extensions. 
+```
+CREATE TABLE taskListing (
+    fileID             REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
+                                                            ON UPDATE CASCADE
+                       NOT NULL,
+    lineNumber INTEGER NOT NULL,
+    taskLevel  INTEGER NOT NULL,
+    taskID     TEXT    NOT NULL,
+    PRIMARY KEY (
+        fileID,
+        lineNumber
+    )
+    ON CONFLICT ABORT
+);
+```
 
 Schema: 
-- "file" - fereign key on the primary file path
-- "ID" - UUID Type 1 assigned internally, not persistent 
-- "file-line", "indent-level" - two integers storing the task position, allowing for reconstruction of where the task is at 
-- "status" - integer encoding the status of the task 
-- "task-text" - the text paragraph of the task
-- "due-date" - due-date, if it exists 
-- "priority" - integer priority state 
-- more entries to come 
+- "fileID" - fereign key on the primary file path
+- "taskID" - UUID Type 1 assigned internally, not persistent 
+- "lineNumber", "taskLevel" - two integers storing the task position, allowing for reconstruction of where the task is at 
 
 ## Metadata tables
 These tables store a set of metadata for fast querying. These are kept modular separate from the primary table to allow easier schema modifications or extensions if need be. 
 
 ### Title and description table 
+```
+CREATE TABLE filesMeta (
+    file                 PRIMARY KEY
+                         REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
+                                                              ON UPDATE CASCADE
+                         NOT NULL,
+    metaTitle       TEXT,
+    metaDescription TEXT
+)
+WITHOUT ROWID;
+```
+
 - "fileMetaTitle" - the internal metadata title property, if it exists.
 - "fileMetaDescription" - the internal metadata description, if it exists. 
 
 ### Categories table 
 Stores for each note, what categories it is assigned to (if any). Since one note may belong to n categories, appropiate relationships apply. 
+
+```
+CREATE TABLE filesMetaCategories (
+    fileID        REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
+                                                       ON UPDATE CASCADE
+                  NOT NULL,
+    Category TEXT
+);
+```
 
 ## Full-text indexing tables 
 [SQLite FTS5](https://www.sqlite.org/fts5.html) is being used to provide full-text search capabilities on the tables. Since this uses virtual tables, they are populated separately. 
