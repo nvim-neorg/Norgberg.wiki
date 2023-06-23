@@ -36,7 +36,7 @@ The primary table is not generally accessible for insert or update queries to pr
 ## Virtual File table
 The virtual file table is a table that stores the primary keys of files whose existence is implied by the existence of file links without a valid file link resolution. 
 
-```
+```SQL
 CREATE TABLE virtualFiles (
     fileName       TEXT    PRIMARY KEY ON CONFLICT ABORT
                            NOT NULL,
@@ -50,7 +50,7 @@ WITHOUT ROWID;
 ## URI table
 The URI table stores any URL link targets in the document. 
 
-```
+```SQL
 CREATE TABLE uriTargets (
     uriTarget TEXT    PRIMARY KEY ON CONFLICT ABORT
                       NOT NULL,
@@ -64,7 +64,7 @@ WITHOUT ROWID;
 ## Files table
 The Files table stores links to any non-norg file targets, using their file path specification. 
 
-```
+```SQL
 CREATE TABLE textFiles (
     pathToFile  TEXT    PRIMARY KEY ON CONFLICT ABORT
                         NOT NULL,
@@ -88,7 +88,7 @@ A selection of core tables are maintained automatically, caching information.
 ## Link resolution
 Link resolutions are cached separately and stored here. Link resolutions are modelled as property graph edges in a table.
 The schema is: 
-```
+```SQL
 CREATE TABLE concreteFileLinks (
     uuid            TEXT    PRIMARY KEY
                             NOT NULL,
@@ -117,7 +117,7 @@ WITHOUT ROWID;
  
 ### Virtual links 
 These are links for which no actual destination file exists in the workspace. They are targeted against so-called "virtual files". Note that virtual files have no path spec and as such, are all assumed to resolve against the same one file. 
-```
+```SQL
 CREATE TABLE virtualFileLinks (
     uuid            TEXT    PRIMARY KEY
                             NOT NULL,
@@ -147,7 +147,7 @@ unclear if this needs a to-spec. Since the file links are vitual, there is no ne
 #### File system links 
 File system links are stored here for quick access. 
 
-```
+```SQL
 CREATE TABLE textFilesLink (
     uuid            TEXT    PRIMARY KEY
                             NOT NULL,
@@ -168,7 +168,7 @@ WITHOUT ROWID;
 #### URI Links
 Resolves links to URI targets
 
-```
+```SQL
 CREATE TABLE uriTargetLinks (
     uuid            TEXT    PRIMARY KEY
                             NOT NULL,
@@ -199,7 +199,7 @@ It may be worthwile storing file-internal links. If so, these are modelled as pa
 The task table stores all the tasks found in the workspace for quick access. 
 
 Tasks are stored in at least two tables. One table stores the tasks and assigns them a parsing-stable UUID - other tables store the extensions. 
-```
+```SQL
 CREATE TABLE taskListing (
     fileID             REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
                                                             ON UPDATE CASCADE
@@ -224,7 +224,7 @@ Schema:
 These tables store a set of metadata for fast querying. These are kept modular separate from the primary table to allow easier schema modifications or extensions if need be. 
 
 ### Title and description table 
-```
+```SQL
 CREATE TABLE filesMeta (
     file                 PRIMARY KEY
                          REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
@@ -242,7 +242,7 @@ WITHOUT ROWID;
 ### Categories table 
 Stores for each note, what categories it is assigned to (if any). Since one note may belong to n categories, appropiate relationships apply. 
 
-```
+```SQL
 CREATE TABLE filesMetaCategories (
     fileID        REFERENCES notesPrimary (fileMetaID) ON DELETE CASCADE
                                                        ON UPDATE CASCADE
