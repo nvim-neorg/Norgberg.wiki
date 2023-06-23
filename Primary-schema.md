@@ -19,6 +19,12 @@ The primary table is not generally accessible for insert or update queries to pr
 ## Virtual File table
 The virtual file table is a table that stores the primary keys of files whose existence is implied by the existence of file links without a valid file link resolution. 
 
+## URI table
+The URI table stores any URL link targets in the document. 
+
+## Files table
+The Files table stores links to any non-norg file targets, using their file path specification. 
+
 ## Cookie tables
 The cookie system maintains its own tables. Modules have their name as their primary key - to help in collision avoidance, this can be the repository name in front of the module name as well, i.e `SevorisDoe-Norgberg`. The other information stored is the semantic version number. A second table stores for each plugin's primary key the names of the tables the plugin has created in a 1-to-n relationship. 
 
