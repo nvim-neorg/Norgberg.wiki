@@ -33,6 +33,9 @@ Any further information is stored in other tables that reference either the prim
 
 The primary table is not generally accessible for insert or update queries to protect the core integrity of the database. Updates to the table are rendered through the population system, which receives updates about the creation, movement, and deletion of files. You can implement your own population methods, in which case you can call these methods too. 
 
+## Workspace roots table 
+This table stores the absolute file paths of each workspace root folder, along with the workspace name and a device name. This is mainly auxilery information for reconstructing absolute paths while working against the database only. The device schema may change to ensure that the database is integral under syncs against different devices. 
+
 ## Virtual File table
 The virtual file table is a table that stores the primary keys of files whose existence is implied by the existence of file links without a valid file link resolution. 
 
